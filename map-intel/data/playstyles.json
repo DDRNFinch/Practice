@@ -1,0 +1,82 @@
+[
+  {
+    "id": "assassin", "name": "Assassin", "tagline": "Aggressive rushing",
+    "summary": "Takes first contact, wins close fights and creates space for the team.",
+    "traitWeights": { "cqb": 3, "size": -2, "longSightlines": -2, "flankRoutes": 1, "verticality": 0 },
+    "modeBias": { "tdm": 10, "kc": 10, "ffa": 10, "dom": 5, "hp": 5, "snd": -5, "ctrl": 0 },
+    "weapons": ["SMG", "Shotgun"], "longRangeAlt": "Assault Rifle",
+    "positionCategories": ["ambush", "flanking", "power"], "routeTypes": ["fastest", "flank", "escape"],
+    "objectives": {
+      "default": { "main": "Win the first fight at the main engagement area and hold the space it opens.", "secondary": "Trade quickly for teammates who die near you." },
+      "snd": { "main": "Entry-frag for the site execution after utility lands.", "secondary": "Never peek alone before the team's utility." },
+      "hp": { "main": "Clear the next hill before it rotates in.", "secondary": "Break up enemy setups on the hill edge." }
+    },
+    "risks": ["Over-extending without trades", "Running into pre-aimed grenades", "Long sightlines on open lanes"]
+  },
+  {
+    "id": "sniper", "name": "Sniper", "tagline": "Long-range precision",
+    "summary": "Locks lanes from distance, wins openings and punishes rotations.",
+    "traitWeights": { "longSightlines": 4, "size": 2, "cqb": -3, "verticality": 1, "flankRoutes": -1 },
+    "modeBias": { "snd": 10, "tdm": 5, "kc": 0, "dom": 0, "ctrl": 0, "hp": -5, "ffa": -5 },
+    "weapons": ["Sniper", "Marksman"], "longRangeAlt": "Sniper",
+    "positionCategories": ["sniper", "antisniper", "power"], "routeTypes": ["overwatch", "safe"],
+    "objectives": {
+      "default": { "main": "Hold the longest lane and deny rotations through it.", "secondary": "Relocate after every kill or miss." },
+      "snd": { "main": "Win the opening pick on the main lane.", "secondary": "Watch the plant from distance post-plant." }
+    },
+    "risks": ["Counter-snipers", "Smoke on the lane", "Flankers on single-exit perches"]
+  },
+  {
+    "id": "anchor", "name": "Anchor", "tagline": "Defensive map control",
+    "summary": "Holds a site or zone alone, reports information and buys time.",
+    "traitWeights": { "verticality": 2, "flankRoutes": -2, "longSightlines": 1, "cqb": 0, "size": 0 },
+    "modeBias": { "snd": 10, "ctrl": 10, "hp": 5, "dom": 5, "tdm": -5, "kc": -5, "ffa": -15 },
+    "weapons": ["Assault Rifle", "LMG"], "longRangeAlt": "Marksman",
+    "positionCategories": ["defensive", "objective", "headglitch"], "routeTypes": ["rotation", "safe", "retake"],
+    "objectives": {
+      "default": { "main": "Hold one strong defensive position and report enemy movement.", "secondary": "Survive long enough for the team to rotate." },
+      "snd": { "main": "Anchor a bombsite; delay the plant.", "secondary": "Call the hit early." }
+    },
+    "risks": ["Pre-aimed grenades on default spots", "Being flanked by a lurker", "Holding too long in one place"]
+  },
+  {
+    "id": "flanker", "name": "Flanker", "tagline": "Unexpected approaches",
+    "summary": "Uses secondary routes to hit enemies from behind and break setups.",
+    "traitWeights": { "flankRoutes": 4, "size": 1, "cqb": 1, "longSightlines": -1, "verticality": 0 },
+    "modeBias": { "tdm": 5, "dom": 5, "snd": 5, "kc": 5, "hp": 0, "ctrl": 0, "ffa": 5 },
+    "weapons": ["SMG", "Assault Rifle"], "longRangeAlt": "Assault Rifle",
+    "positionCategories": ["flanking", "rotation", "escape"], "routeTypes": ["flank", "escape"],
+    "objectives": {
+      "default": { "main": "Arrive behind enemy positions while the team holds attention.", "secondary": "Cut off enemy rotations." },
+      "snd": { "main": "Lurk and catch rotators.", "secondary": "Arrive at the site at the same time as the execution." }
+    },
+    "risks": ["Being caught alone", "Arriving too late to help", "Trip mines on flank routes"]
+  },
+  {
+    "id": "objective", "name": "Objective Specialist", "tagline": "Objective control",
+    "summary": "Prioritises time on hill, flags, plants and defuses over kills.",
+    "traitWeights": { "size": -1, "cqb": 1, "longSightlines": 0, "verticality": 0, "flankRoutes": 0 },
+    "modeBias": { "hp": 15, "dom": 15, "ctrl": 10, "snd": 5, "kc": 0, "tdm": -15, "ffa": -30 },
+    "weapons": ["Assault Rifle", "SMG"], "longRangeAlt": "Assault Rifle",
+    "positionCategories": ["objective", "defensive"], "routeTypes": ["fastest", "safe", "retake"],
+    "objectives": {
+      "default": { "main": "Maximise objective time / captures.", "secondary": "Survive on the objective - use cover inside it." },
+      "snd": { "main": "Carry the bomb and plant safely.", "secondary": "Defuse on retakes." },
+      "hp": { "main": "Be on the hill at rotation.", "secondary": "Rotate early to the next hill." }
+    },
+    "risks": ["Standing in the open on the objective", "Entering without utility", "Predictable timing"]
+  },
+  {
+    "id": "support", "name": "Tactical Support", "tagline": "Grenades, smoke, team assistance",
+    "summary": "Wins fights for the team with utility, trades and information.",
+    "traitWeights": { "verticality": 1, "cqb": 1, "longSightlines": 1, "size": 0, "flankRoutes": 0 },
+    "modeBias": { "snd": 10, "ctrl": 10, "hp": 5, "dom": 5, "tdm": -5, "kc": -5, "ffa": -20 },
+    "weapons": ["Assault Rifle"], "longRangeAlt": "Marksman",
+    "positionCategories": ["power", "defensive", "rotation"], "routeTypes": ["safe", "retake", "rotation"],
+    "objectives": {
+      "default": { "main": "Throw the team's key lineups before each push.", "secondary": "Trade the entry player." },
+      "snd": { "main": "Smoke/flash the execution; molotov the plant corner.", "secondary": "Save utility for retakes." }
+    },
+    "risks": ["Wasting utility on fakes", "Being too far behind to trade"]
+  }
+]

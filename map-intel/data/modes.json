@@ -1,0 +1,9 @@
+[
+  { "id": "snd", "name": "Search & Destroy", "short": "S&D", "sided": true, "priority": true },
+  { "id": "hp", "name": "Hardpoint", "short": "HP", "sided": false },
+  { "id": "ctrl", "name": "Control", "short": "CTRL", "sided": true },
+  { "id": "dom", "name": "Domination", "short": "DOM", "sided": false },
+  { "id": "tdm", "name": "Team Deathmatch", "short": "TDM", "sided": false },
+  { "id": "kc", "name": "Kill Confirmed", "short": "KC", "sided": false },
+  { "id": "ffa", "name": "Free-For-All", "short": "FFA", "sided": false }
+]

@@ -1,0 +1,56 @@
+[
+  {
+    "id": "src-seed",
+    "title": "Module H seed draft",
+    "type": "seed",
+    "reliability": "low",
+    "url": null,
+    "date": "2026-12-02",
+    "note": "Initial annotations drafted from general map knowledge without in-game checking. Geometry is schematic and positions are approximate. Every seed entry must be checked in-game (private match) before being promoted."
+  },
+  {
+    "id": "src-official",
+    "title": "Activision - Call of Duty: Mobile official site, patch notes and season announcements",
+    "type": "official",
+    "reliability": "high",
+    "url": "https://www.callofduty.com/mobile",
+    "date": null,
+    "note": "Use for map names, season availability and mode rotation. Record the article/patch date when citing."
+  },
+  {
+    "id": "src-ingame",
+    "title": "CODM Global in-game map select, minimap and private matches",
+    "type": "in-game",
+    "reliability": "high",
+    "url": null,
+    "date": null,
+    "note": "Authoritative for mode availability per season, layout and lineup trajectories. Record the season and date of the check."
+  },
+  {
+    "id": "src-competitive",
+    "title": "Current competitive / tournament rule set (organiser-published map pool)",
+    "type": "competitive",
+    "reliability": "high",
+    "url": null,
+    "date": null,
+    "note": "Map pools change per season and per organiser. Cite the specific rulebook and date."
+  },
+  {
+    "id": "src-community",
+    "title": "Community guides and lineup videos",
+    "type": "community",
+    "reliability": "medium",
+    "url": null,
+    "date": null,
+    "note": "Must be checked in-game before status can be 'verified'."
+  },
+  {
+    "id": "src-user",
+    "title": "User submission / in-app edit",
+    "type": "user",
+    "reliability": "medium",
+    "url": null,
+    "date": null,
+    "note": "Created in-app. Needs a demonstration (image/video) and a verification date before it can be marked verified."
+  }
+]

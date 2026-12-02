@@ -1,0 +1,30 @@
+{
+  "dataVersion": "2026.12.0",
+  "updated": "2026-12-02",
+  "currentSeason": null,
+  "currentGameVersion": null,
+  "_currentSeasonNote": "Set only from an official Activision source or an in-game check, with the date. While null, no season check can be confirmed as current.",
+  "coordinateSystem": "Normalised 0-1000 on both axes; x grows east, y grows south. Compass facing: 0 = north (top of map), 90 = east.",
+  "files": {
+    "modes": "modes.json",
+    "equipment": "equipment.json",
+    "sources": "sources.json",
+    "catalogue": "catalogue.json",
+    "playstyles": "playstyles.json",
+    "counters": "counters.json",
+    "coachRules": "coach-rules.json",
+    "playbookTemplates": "playbook-templates.json"
+  },
+  "maps": [
+    "maps/firing-range.json",
+    "maps/standoff.json",
+    "maps/summit.json"
+  ],
+  "changelog": [
+    {
+      "version": "2026.12.0",
+      "date": "2026-12-02",
+      "notes": "Initial Module H dataset: 3 detailed maps (seed, unverified), catalogue of public/competitive maps, counters, playstyles, coach rules."
+    }
+  ]
+}

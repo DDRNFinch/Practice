@@ -1,0 +1,22 @@
+[
+  { "id": "cr-assassin-long", "when": { "profile": ["assassin"], "kd": { "lt": 1 }, "range": { "eq": "long" } },
+    "suggest": "flanker", "reason": "You are losing long-range fights as an Assassin. Use flank routes so fights start at close range." },
+  { "id": "cr-assassin-flanked", "when": { "profile": ["assassin"], "deathsFrom": { "in": ["flank", "behind"] } },
+    "suggest": "support", "reason": "You are being punished from behind after pushing. Play one step behind the entry and trade." },
+  { "id": "cr-sniper-close", "when": { "profile": ["sniper"], "range": { "eq": "close" } },
+    "suggest": "anchor", "reason": "Most of your deaths are at close range - the sniper perches are being pushed. Anchor with a rifle or reposition after every shot." },
+  { "id": "cr-sniper-countersniped", "when": { "profile": ["sniper"], "deathsFrom": { "eq": "sniper" } },
+    "suggest": "flanker", "reason": "You are losing sniper duels. Stop the duel and flank the enemy sniper instead." },
+  { "id": "cr-anchor-grenades", "when": { "profile": ["anchor"], "deathsFrom": { "eq": "grenade" } },
+    "suggest": "flanker", "reason": "Your holds are being pre-aimed with grenades. Rotate positions more often or take a flank role." },
+  { "id": "cr-low-obj", "when": { "mode": ["hp", "dom", "ctrl"], "won": { "eq": false }, "objScore": { "lt": 30 } },
+    "suggest": "objective", "reason": "Low objective contribution in a loss. Switch to Objective Specialist and play the hill/flag." },
+  { "id": "cr-obj-dying", "when": { "profile": ["objective"], "kd": { "lt": 0.6 } },
+    "suggest": "support", "reason": "You are dying on the objective. Clear it with utility first (Tactical Support) before entering." },
+  { "id": "cr-flanker-slow", "when": { "profile": ["flanker"], "mode": ["snd", "ctrl"], "won": { "eq": false }, "objScore": { "lt": 20 } },
+    "suggest": "assassin", "reason": "Your flanks are arriving too late in an objective mode. Join the main execution as an entry." },
+  { "id": "cr-support-front", "when": { "profile": ["support"], "kd": { "lt": 0.7 }, "deathsFrom": { "eq": "front" } },
+    "suggest": "anchor", "reason": "You are dying in front-on fights while throwing utility. Throw from safer anchor positions." },
+  { "id": "cr-high-kd-loss", "when": { "mode": ["hp", "dom", "ctrl", "snd"], "kd": { "gte": 1.5 }, "won": { "eq": false } },
+    "suggest": "objective", "reason": "Good K/D but the match was lost. Convert your fights into objective time." }
+]

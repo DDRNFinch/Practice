@@ -1,0 +1,16 @@
+[
+  { "id": "frag", "name": "Frag Grenade", "slot": "lethal", "color": "#ff6b4a", "note": "Cookable timed fuse." },
+  { "id": "sticky", "name": "Sticky Grenade", "slot": "lethal", "color": "#ff9f40", "note": "Sticks to first surface hit." },
+  { "id": "thermite", "name": "Thermite", "slot": "lethal", "color": "#ffcf40", "note": "Sticks and burns; area denial." },
+  { "id": "molotov", "name": "Molotov Cocktail", "slot": "lethal", "color": "#ff4f8b", "note": "Bursts on impact into a fire patch." },
+  { "id": "cluster", "name": "Cluster Grenade", "slot": "lethal", "color": "#e0604a", "note": "Availability varies by season - verify." },
+  { "id": "trip-mine", "name": "Trip Mine", "slot": "lethal", "color": "#c0503a", "note": "Placed, not thrown." },
+  { "id": "throwing-knife", "name": "Throwing Knife", "slot": "lethal", "color": "#d0d0d0", "note": "Thrown projectile." },
+  { "id": "flash", "name": "Flashbang", "slot": "tactical", "color": "#f4f4f4", "note": "Blinds enemies with line of sight." },
+  { "id": "concussion", "name": "Concussion Grenade", "slot": "tactical", "color": "#7fd4ff", "note": "Slows movement and aim." },
+  { "id": "smoke", "name": "Smoke Grenade", "slot": "tactical", "color": "#a0a8b8", "note": "Blocks vision." },
+  { "id": "emp", "name": "EMP Grenade", "slot": "tactical", "color": "#6f8cff", "note": "Disables electronics / equipment." },
+  { "id": "gas", "name": "Gas Grenade", "slot": "tactical", "color": "#9be36a", "note": "Area damage-over-time and slow. Verify availability." },
+  { "id": "decoy", "name": "Decoy Grenade", "slot": "tactical", "color": "#b48cff", "note": "Fakes gunfire on enemy minimap." },
+  { "id": "trophy", "name": "Trophy System", "slot": "tactical", "color": "#40e0c0", "note": "Placed; destroys incoming projectiles." }
+]

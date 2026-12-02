@@ -1,0 +1,24 @@
+{
+  "attack": {
+    "fast-a": "Speed is the weapon: utility first, all players arrive within a few seconds of each other, plant immediately.",
+    "fast-b": "Same as Fast A - commit together and plant behind cover.",
+    "mid-control": "Win mid to split defender rotations; take it with utility, not by peeking.",
+    "split": "Two groups hit one site from different directions at the same moment.",
+    "fake": "Spend some utility and noise at one site to pull rotations, then hit the other with time to spare.",
+    "lurk": "One player stays silent on a flank to punish rotations.",
+    "plant": "Plant where teammates can see the bomb from cover, out of defender retake lines.",
+    "post-plant": "Hold crossfires on the bomb from separate angles; do not stack.",
+    "retake-survival": "Play time: delay the defuse rather than taking fair fights."
+  },
+  "defend": {
+    "a-site": "Anchor the site from a strong position and call the hit early.",
+    "b-site": "Same as A - one strong anchor plus a crossfire partner.",
+    "mid-control": "Information from mid tells the team where the hit is going.",
+    "aggressive-open": "Take an early fight to create a numbers advantage, then retreat immediately.",
+    "passive": "Let attackers come; use utility to delay and stay alive.",
+    "anti-rush": "One slowing grenade per entrance stops rushes.",
+    "retake": "Group up, use utility, clear angles, then defuse.",
+    "defuse": "Defuse from cover with a teammate watching the most likely attacker angle.",
+    "clutch": "Isolate duels; use sound and time."
+  }
+}

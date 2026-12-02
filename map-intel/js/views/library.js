@@ -18,11 +18,11 @@ export function renderLibrary(el, params, state, cfg) {
         <h2>${esc(cfg.title)}</h2>
         <p class="muted small">${cfg.intro}</p>
         <div class="filters">
-          <input type="search" id="lib-q" placeholder="Search name, callout, effect, weapon…" value="${esc(f.q)}">
-          <select id="lib-map">${options(S.maps().map((m) => [m.id, m.name]), f.vals.map || '', 'All maps')}</select>
-          <select id="lib-mode">${options(S.modes().map((m) => [m.id, m.name]), f.vals.mode || '', 'All modes')}</select>
-          ${cfg.filters.map((fl) => `<select data-f="${fl.key}">${options(fl.values, f.vals[fl.key] || '', fl.label)}</select>`).join('')}
-          <select id="lib-status">${options([['verified', 'Verified only'], ['unverified', 'Unverified only']], f.vals.status || '', 'Any verification')}</select>
+          <input type="search" aria-label="Search" id="lib-q" placeholder="Search name, callout, effect, weapon…" value="${esc(f.q)}">
+          <select id="lib-map" aria-label="Map">${options(S.maps().map((m) => [m.id, m.name]), f.vals.map || '', 'All maps')}</select>
+          <select id="lib-mode" aria-label="Mode">${options(S.modes().map((m) => [m.id, m.name]), f.vals.mode || '', 'All modes')}</select>
+          ${cfg.filters.map((fl) => `<select data-f="${fl.key}" aria-label="${esc(fl.label)}">${options(fl.values, f.vals[fl.key] || '', fl.label)}</select>`).join('')}
+          <select id="lib-status" aria-label="Verification status">${options([['verified', 'Verified only'], ['unverified', 'Unverified only']], f.vals.status || '', 'Any verification')}</select>
           ${cfg.favourites ? `<label class="chk"><input type="checkbox" id="lib-fav" ${f.favOnly ? 'checked' : ''}> Favourites only</label>` : ''}
           <label class="chk"><input type="checkbox" id="lib-stale" ${f.stale ? 'checked' : ''}> Include older map versions</label>
         </div>

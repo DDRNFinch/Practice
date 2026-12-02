@@ -15,8 +15,8 @@ export function render(el, params, state) {
       <section class="panel">
         <h2>Map knowledge training</h2>
         <div class="filters">
-          <select id="tr-map">${options(S.maps().map((m) => [m.id, m.name]), mapId, 'All maps')}</select>
-          <select id="tr-type">${options([['mixed', 'Mixed questions'], ...Object.entries(TYPES)], type)}</select>
+          <select id="tr-map" aria-label="Map">${options(S.maps().map((m) => [m.id, m.name]), mapId, 'All maps')}</select>
+          <select id="tr-type" aria-label="Question type">${options([['mixed', 'Mixed questions'], ...Object.entries(TYPES)], type)}</select>
           <button id="tr-next" class="primary">New question</button>
         </div>
         <div id="tr-q" class="quiz"></div>

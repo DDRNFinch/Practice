@@ -15,7 +15,7 @@ export function render(el, params, state) {
       <section class="panel">
         <h2>Search &amp; Destroy playbook</h2>
         <div class="filters">
-          <select id="snd-map">${sndMaps.map((x) => `<option value="${esc(x.id)}" ${x.id === m.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
+          <select id="snd-map" aria-label="Map">${sndMaps.map((x) => `<option value="${esc(x.id)}" ${x.id === m.id ? 'selected' : ''}>${esc(x.name)}</option>`).join('')}</select>
           <div class="seg" id="snd-side"><button data-side="attack">Attacking</button><button data-side="defend">Defending</button></div>
         </div>
         <p class="small muted" id="snd-variant"></p>

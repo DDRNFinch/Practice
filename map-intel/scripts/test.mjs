@@ -30,7 +30,9 @@ test('normalisePack wraps a bare map file', () => {
 test('verified claims require evidence and a non-seed source', () => {
   assert.equal(isVerifiedClaimValid({ status: 'verified', source: 'src-seed' }, sources, { media: { url: 'x' }, verifiedOn: '2026-01-01' }), false);
   assert.equal(isVerifiedClaimValid({ status: 'verified', source: 'src-ingame' }, sources, {}), false);
-  assert.equal(isVerifiedClaimValid({ status: 'verified', source: 'src-ingame', evidence: { media: 'v.mp4', verifiedOn: '2026-01-01' } }, sources, {}), true);
+  // Media + date alone is no longer enough: season, game version and verifier are required too.
+  assert.equal(isVerifiedClaimValid({ status: 'verified', source: 'src-ingame', evidence: { media: 'v.mp4', verifiedOn: '2026-01-01' } }, sources), false);
+  assert.equal(isVerifiedClaimValid({ status: 'verified', source: 'src-ingame', evidence: { media: 'media/v.mp4', verifiedOn: '2026-01-01', verifiedBy: 'a', season: 'S1', gameVersion: '1.0' } }, sources), true);
   assert.equal(isVerifiedClaimValid({ status: 'unverified', source: 'src-seed' }, sources, {}), true);
 });
 

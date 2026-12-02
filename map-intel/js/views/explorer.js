@@ -71,9 +71,13 @@ export function render(el, params, state) {
     const sided = S.mode(state.mode)?.sided;
     $('#ex-side', el).classList.toggle('disabled', !sided);
     $('#ex-side-note', el).textContent = sided ? '' : 'Side switching applies to sided modes (S&D, Control).';
-    const sv = m.seasonVerification || {};
+    const ss = S.seasonStatus(m);
+    const staleN = ['positions', 'routes', 'lineups'].reduce((n, k) => n + (m[k] || []).filter((e) => S.isStale(e, m)).length, 0);
+    const orphan = S.store.orphaned.find((o) => o.id === m.id);
     $('#ex-head', el).innerHTML = `<b>${esc(m.name)}</b> <span class="muted">version ${esc(m.version)}</span>
-      <span class="badge ${sv.status === 'verified' ? 'ok' : 'warn'}">${sv.status === 'verified' ? `verified ${esc(sv.season || '')} ${esc(sv.date || '')}` : 'not verified for current season'}</span>
+      <span class="badge ${ss.ok ? 'ok' : 'warn'}">${esc(ss.label)}</span>
+      ${staleN ? `<span class="badge bad">${staleN} stale annotation${staleN === 1 ? '' : 's'} ${ui.stale ? 'shown (grey, dashed)' : 'hidden'}</span>` : ''}
+      ${orphan ? `<span class="badge bad">local edits for ${esc(orphan.editedFor)} not applied</span>` : ''}
       <span class="muted small">Modes recorded: ${m.modes.map((x) => `${esc(S.mode(x.id)?.short || x.id)} (${esc(x.confidence)})`).join(', ')}</span>`;
     mv.render(m, { mode: state.mode, side: state.side, layers: ui.layers, includeStale: ui.stale, filter, highlight: ui.sel?.id });
     mv.pickMode = ui.edit && !!ui.sel;

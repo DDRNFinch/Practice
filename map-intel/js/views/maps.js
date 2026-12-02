@@ -38,7 +38,7 @@ export function render(el) {
 }
 
 function card(m) {
-  const sv = m.seasonVerification || {};
+  const ss = S.seasonStatus(m);
   const zones = m.layout?.zones || [];
   const elevated = zones.filter((z) => z.kind === 'elevated').map((z) => z.name);
   const buildings = zones.filter((z) => z.kind === 'building').map((z) => z.name);
@@ -48,7 +48,7 @@ function card(m) {
     <div class="thumb" data-map="${esc(m.id)}"></div>
     <div>
       <h3><a href="#/explorer?map=${esc(m.id)}">${esc(m.name)}</a></h3>
-      <div class="small"><span class="badge mid">${esc(m.version)}</span> <span class="badge ${sv.status === 'verified' ? 'ok' : 'warn'}">${sv.status === 'verified' ? `season ${esc(sv.season)}` : 'season unverified'}</span> <span class="badge">${m.image?.type === 'raster' ? 'calibrated image' : 'schematic'}</span></div>
+      <div class="small"><span class="badge mid">${esc(m.version)}</span> <span class="badge ${ss.ok ? 'ok' : 'warn'}">${esc(ss.label)}</span> <span class="badge">${m.image?.type === 'raster' ? 'calibrated image' : 'schematic'}</span></div>
       <dl class="kv small">
         <dt>Modes</dt><dd>${m.modes.map((x) => `${esc(S.mode(x.id)?.short || x.id)}`).join(', ')}</dd>
         <dt>Bomb sites</dt><dd>${esc(sites.join(', ') || '-')}</dd>

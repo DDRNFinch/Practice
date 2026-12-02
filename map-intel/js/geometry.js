@@ -16,3 +16,14 @@ export function similarity(p1, p2, q1, q2) {
 export function apply(m, [x, y]) {
   return [m[0] * x + m[2] * y + m[4], m[1] * x + m[3] * y + m[5]];
 }
+
+/**
+ * Root-mean-square distance (map units) between where a matrix places image points and where they
+ * should be. With exactly two points a similarity fit is always 0 by construction, so a third,
+ * independent check point is needed to measure real calibration error.
+ */
+export function rmsResidual(m, pairs) {
+  if (!pairs.length) return 0;
+  const s = pairs.reduce((acc, { img, map }) => { const [x, y] = apply(m, img); return acc + (x - map[0]) ** 2 + (y - map[1]) ** 2; }, 0);
+  return Math.sqrt(s / pairs.length);
+}

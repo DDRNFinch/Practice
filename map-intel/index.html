@@ -3,6 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this app's own files may be fetched (connect-src 'self'); no third-party scripts; no game/network APIs. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
   <title>Tactical Map Intelligence</title>
   <meta name="description" content="CODM Overdrive Module H - interactive multiplayer map intelligence: map explorer, grenade lineups, positions, routes, S&D playbooks, playstyle coach, counters and training.">
   <link rel="stylesheet" href="css/app.css">

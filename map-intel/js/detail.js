@@ -1,6 +1,6 @@
 // Detail renderers shared by the Explorer side panel and the library tabs.
 import * as S from './store.js';
-import { esc, coord, label, provBlock, equipChip, modeChips } from './ui.js';
+import { esc, coord, label, provBlock, equipChip, modeChips, safeUrl } from './ui.js';
 import { load, KEYS } from './storage.js';
 
 export const PRACTICE_STEPS = [
@@ -20,13 +20,13 @@ export function isFav(id) { return (load(KEYS.favourites, []) || []).includes(id
 export function practiceOf(id) { return (load(KEYS.practice, {}) || {})[id] || []; }
 
 function staleNote(e, m) {
-  return S.isStale(e, m) ? `<div class="alert bad">Annotated for map version <b>${esc(e.mapVersion)}</b>; current version is <b>${esc(m.version)}</b>. Re-check before use.</div>` : '';
+  return S.isStale(e, m) ? `<div class="alert bad stale-note"><span class="badge bad">STALE</span> Annotated for map version <b>${esc(e.mapVersion)}</b>; current version is <b>${esc(m.version)}</b>. Re-check before use.</div>` : '';
 }
 
 export function lineupDetail(l, m) {
   const p = S.prov(l, m);
   const done = practiceOf(l.id);
-  const media = l.media?.url
+  const media = safeUrl(l.media?.url)
     ? (l.media.type === 'video'
       ? `<video src="${esc(l.media.url)}" controls preload="metadata"></video>`
       : `<img src="${esc(l.media.url)}" alt="Demonstration of ${esc(l.name)}">`)
@@ -65,7 +65,7 @@ export function positionDetail(pos, m) {
     ${staleNote(pos, m)}
     <div class="chips">${(pos.categories || []).map((c) => `<span class="chip">${esc(label(c))}</span>`).join(' ')} <span class="chip">${esc(label(pos.side || 'any'))}</span> ${modeChips(pos.modes)}</div>
     ${warn}
-    ${pos.image ? `<img src="${esc(pos.image)}" alt="${esc(pos.name)}">` : '<p class="muted small">No position image recorded.</p>'}
+    ${safeUrl(pos.image) ? `<img src="${esc(pos.image)}" alt="${esc(pos.name)}">` : '<p class="muted small">No position image recorded.</p>'}
     <dl class="kv">
       <dt>Map</dt><dd>${esc(m.name)} <span class="muted">(${esc(pos.mapVersion)})</span></dd>
       <dt>Coordinates</dt><dd>${coord(pos.pos)}</dd>

@@ -6,6 +6,6 @@
   "scripts": {
     "start": "python3 -m http.server 8080",
     "validate": "node scripts/validate-data.mjs",
-    "test": "node --test scripts/test.mjs && node scripts/validate-data.mjs"
+    "test": "node --test scripts/test.mjs scripts/test-review.mjs && node scripts/validate-data.mjs"
   }
 }

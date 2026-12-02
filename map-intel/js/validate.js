@@ -19,13 +19,42 @@ export function provOf(entry, map) {
   return Object.assign({}, map?.defaultProv || {}, entry?.prov || {});
 }
 
-/** A claim of 'verified' is only honoured when it has evidence and a non-seed source. */
-export function isVerifiedClaimValid(prov, sources, entry) {
-  if (prov.status !== 'verified') return true;
+/**
+ * URL policy for anything rendered as a link, image, video or map image.
+ * Allowed: https/http URLs, repo-relative paths (e.g. media/clip.mp4), and data:image/* when allowData.
+ * Rejected: javascript:, vbscript:, file:, blob:, protocol-relative and any other scheme.
+ */
+export function isSafeUrl(u, { allowData = false } = {}) {
+  if (u == null || u === '') return true;
+  if (typeof u !== 'string') return false;
+  const t = u.trim();
+  if (/^https?:\/\//i.test(t)) return true;
+  if (allowData && /^data:image\/(png|jpe?g|webp|gif);base64,/i.test(t)) return true;
+  if (/^[a-z][a-z0-9+.-]*:/i.test(t) || t.startsWith('//') || t.startsWith('\\')) return false;
+  return !t.split(/[\\/]/).includes('..');
+}
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** Evidence that must accompany every 'verified' claim. All of it lives in prov.evidence. */
+export const REQUIRED_EVIDENCE = ['media', 'verifiedOn', 'verifiedBy', 'season', 'gameVersion'];
+
+/** Lists what is missing or wrong for a 'verified' claim (empty array = acceptable, or not claimed). */
+export function verificationProblems(prov, sources) {
+  if (prov.status !== 'verified') return [];
+  const out = [];
   const src = sources.find((s) => s.id === prov.source);
+  if (!src) out.push('unknown source');
+  else if (src.type === 'seed') out.push('seed source cannot verify');
   const ev = prov.evidence || {};
-  const media = ev.media || entry?.media;
-  return !!(src && src.type !== 'seed' && media && (ev.verifiedOn || entry?.verifiedOn));
+  for (const k of REQUIRED_EVIDENCE) if (!ev[k] || !String(ev[k]).trim()) out.push(`evidence.${k} missing`);
+  if (ev.media && !isSafeUrl(ev.media)) out.push('evidence.media is not an http(s) URL or repo path');
+  if (ev.verifiedOn && !ISO_DATE.test(ev.verifiedOn)) out.push('evidence.verifiedOn must be YYYY-MM-DD');
+  return out;
+}
+
+/** Back-compat boolean form. */
+export function isVerifiedClaimValid(prov, sources) {
+  return verificationProblems(prov, sources).length === 0;
 }
 
 function scanForbidden(obj, path, errors) {
@@ -53,7 +82,8 @@ export function validateDataset(ds) {
     if (prov.confidence && !CONFIDENCE.includes(prov.confidence)) errors.push(`${where}: bad confidence '${prov.confidence}'`);
     if (prov.status && !STATUS.includes(prov.status)) errors.push(`${where}: bad status '${prov.status}'`);
     if (!prov.source || !prov.date || !prov.confidence) errors.push(`${where}: provenance must record source, date and confidence`);
-    if (!isVerifiedClaimValid(prov, sources, entry)) errors.push(`${where}: marked verified without demonstration media + verification date + non-seed source`);
+    const vp = verificationProblems(prov, sources);
+    if (vp.length) errors.push(`${where}: marked verified with invalid evidence (${vp.join('; ')})`);
   };
 
   for (const map of ds.maps || []) {
@@ -61,7 +91,19 @@ export function validateDataset(ds) {
     if (!map.id || !map.name || !map.version) errors.push(`${W}: id, name and version are required`);
     if (!map.defaultProv) errors.push(`${W}: defaultProv missing`);
     else checkProv(`${W}.defaultProv`, map.defaultProv, null);
-    if (map.seasonVerification?.status !== 'verified') warnings.push(`${W}: not verified for the current season`);
+    const sv = map.seasonVerification || {};
+    if (sv.status === 'verified') {
+      for (const k of ['season', 'gameVersion', 'date', 'by', 'source']) if (!sv[k]) errors.push(`${W}.seasonVerification: verified check must record '${k}'`);
+      if (ds.manifest?.currentSeason && sv.season !== ds.manifest.currentSeason) warnings.push(`${W}: season check is for '${sv.season}', current season is '${ds.manifest.currentSeason}' (stale)`);
+    } else warnings.push(`${W}: not verified for the current season`);
+    if (map.image?.type === 'raster') {
+      const c = map.image.calibration || {};
+      if (!isSafeUrl(map.image.src, { allowData: true })) errors.push(`${W}.image.src: unsafe URL`);
+      if (!Array.isArray(c.matrix) || c.matrix.length !== 6) errors.push(`${W}.image: raster image without a calibration matrix`);
+      for (const k of ['method', 'date', 'refs']) if (!c[k]) errors.push(`${W}.image.calibration: must record '${k}'`);
+      if (c.mapVersion && c.mapVersion !== map.version) warnings.push(`${W}.image: calibrated for map version '${c.mapVersion}', current is '${map.version}' (stale calibration)`);
+      warnings.push(`${W}.image: calibration is fitted to reference callouts whose coordinates are ${map.defaultProv?.status || 'unverified'} - image alignment does not verify any annotation`);
+    }
     const mapModes = new Set((map.modes || []).map((m) => m.id));
     for (const m of mapModes) if (!modeIds.has(m)) errors.push(`${W}: unknown mode '${m}'`);
     if (!mapModes.size) warnings.push(`${W}: no supported modes recorded`);
@@ -96,6 +138,7 @@ export function validateDataset(ds) {
 
     for (const p of map.positions || []) {
       reg('positions', p); versioned('position', p);
+      if (!isSafeUrl(p.image)) errors.push(`${W}.position ${p.id}: unsafe image URL`);
       if (!inBounds(p.pos)) errors.push(`${W}.position ${p.id}: bad pos`);
       for (const c of p.categories || []) if (!POSITION_CATEGORIES.includes(c)) errors.push(`${W}.position ${p.id}: bad category '${c}'`);
       for (const s of p.sightlines || []) if (!inBounds(s)) errors.push(`${W}.position ${p.id}: bad sightline`);
@@ -113,6 +156,7 @@ export function validateDataset(ds) {
       if (!equipIds.has(l.equipment)) errors.push(`${W}.lineup ${l.id}: unknown equipment '${l.equipment}'`);
       if (!inBounds(l.start?.pos) || !inBounds(l.land?.pos)) errors.push(`${W}.lineup ${l.id}: start/land pos invalid`);
       for (const f of ['orientation', 'landmark', 'aim', 'throw', 'stance', 'effect', 'timing', 'counter']) if (!l[f]) errors.push(`${W}.lineup ${l.id}: missing '${f}'`);
+      if (l.media && !isSafeUrl(l.media.url)) errors.push(`${W}.lineup ${l.id}: unsafe media URL`);
       if (!l.media) warnings.push(`${W}.lineup ${l.id}: no demonstration media - cannot be verified`);
     }
 
@@ -134,6 +178,7 @@ export function validateDataset(ds) {
     }
   }
 
+  for (const src of sources) if (!isSafeUrl(src.url)) errors.push(`source ${src.id}: unsafe URL`);
   for (const c of ds.counters || []) {
     for (const g of c.grenades || []) if (!equipIds.has(g)) errors.push(`counter ${c.id}: unknown equipment '${g}'`);
     for (const p of c.vsProfiles || []) if (!profileIds.has(p)) errors.push(`counter ${c.id}: unknown profile '${p}'`);

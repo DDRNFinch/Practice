@@ -1,7 +1,7 @@
 // Runtime data store. All tactical data is fetched from data/*.json at startup, so content can be
 // updated by editing/deploying JSON (or importing a pack in-app) without rebuilding the application.
 import { buildDataset, deepMerge, normalisePack } from './merge.js';
-import { validateDataset, provOf, isVerifiedClaimValid } from './validate.js';
+import { validateDataset, provOf, verificationProblems } from './validate.js';
 import { load, save, remove, KEYS } from './storage.js';
 
 const DATA_ROOT = 'data/';
@@ -13,6 +13,8 @@ export const store = {
   overlay: load(KEYS.overlay, {}),
   ds: null,
   validation: { errors: [], warnings: [] },
+  orphaned: [], // local overlay maps recorded against a base map version that has since changed
+  storageOk: true,
 };
 
 async function fetchJson(path) {
@@ -31,48 +33,88 @@ export async function init() {
   rebuild();
 }
 
+/**
+ * Local overlay edits are pinned to the base map version they were made against (_baseVersion).
+ * If the shipped map version changes, those edits are NOT applied - they are listed as orphaned so
+ * old-version corrections never silently move geometry on a new map version.
+ */
+export function effectiveOverlay(base, overlay) {
+  const orphaned = [];
+  const maps = {};
+  for (const [id, om] of Object.entries(overlay.maps || {})) {
+    const bm = base.maps.find((m) => m.id === id);
+    const { _baseVersion, ...rest } = om;
+    if (bm && _baseVersion !== undefined && _baseVersion !== bm.version) { orphaned.push({ id, editedFor: _baseVersion, current: bm.version }); continue; }
+    maps[id] = rest;
+  }
+  return { overlay: { ...overlay, maps }, orphaned };
+}
+
 export function rebuild() {
-  store.ds = buildDataset(store.base, store.overlay);
+  const { overlay, orphaned } = effectiveOverlay(store.base, store.overlay);
+  store.orphaned = orphaned;
+  store.ds = buildDataset(store.base, overlay);
+  store.ds.manifest = store.manifest;
   store.validation = validateDataset(store.ds);
+  for (const o of orphaned) store.validation.warnings.push(`local overlay for map:${o.id} was made for version '${o.editedFor}' but the map is now '${o.current}' - edits not applied (re-check and re-apply)`);
   listeners.forEach((fn) => fn());
 }
 
 export function onChange(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 
 // ---------- overlay management ----------
-export function persistOverlay() { save(KEYS.overlay, store.overlay); rebuild(); }
+/** Persist the overlay. Returns false (and sets store.storageOk) when browser storage refused the write. */
+export function persistOverlay() {
+  store.storageOk = save(KEYS.overlay, store.overlay);
+  rebuild();
+  return store.storageOk;
+}
+
+function overlayMap(mapId) {
+  const om = (store.overlay.maps ||= {})[mapId] ||= {};
+  const bm = store.base.maps.find((m) => m.id === mapId);
+  if (bm && om._baseVersion === undefined) om._baseVersion = bm.version;
+  return om;
+}
 
 export function importPack(raw) {
   const pack = normalisePack(raw);
+  for (const [id, pm] of Object.entries(pack.maps || {})) {
+    const bm = store.base.maps.find((m) => m.id === id);
+    if (bm && pm && typeof pm === 'object' && pm._baseVersion === undefined) pm._baseVersion = bm.version;
+  }
   // Dry-run validation before accepting the pack.
   const trial = deepMerge(store.overlay, pack);
-  const result = validateDataset(buildDataset(store.base, trial));
+  const eff = effectiveOverlay(store.base, trial);
+  const trialDs = buildDataset(store.base, eff.overlay);
+  trialDs.manifest = store.manifest;
+  const result = validateDataset(trialDs);
   if (result.errors.length) return { ok: false, errors: result.errors };
   store.overlay = trial;
-  persistOverlay();
-  return { ok: true, warnings: result.warnings };
+  const stored = persistOverlay();
+  return { ok: true, stored, warnings: result.warnings };
 }
 
 /** Patch one entry of a map (e.g. move a callout). Records a user-edit provenance. */
 export function editEntry(mapId, kind, id, patch) {
-  const om = (store.overlay.maps ||= {})[mapId] ||= {};
+  const om = overlayMap(mapId);
   const arr = (om[kind] ||= []);
   let e = arr.find((x) => x.id === id);
   if (!e) { e = { id }; arr.push(e); }
   Object.assign(e, patch);
-  persistOverlay();
+  return persistOverlay();
 }
 
 export function addEntry(mapId, kind, entry) {
-  const om = (store.overlay.maps ||= {})[mapId] ||= {};
+  const om = overlayMap(mapId);
   (om[kind] ||= []).push(entry);
-  persistOverlay();
+  return persistOverlay();
 }
 
 export function setMapField(mapId, field, value) {
-  const om = (store.overlay.maps ||= {})[mapId] ||= {};
+  const om = overlayMap(mapId);
   om[field] = value;
-  persistOverlay();
+  return persistOverlay();
 }
 
 export function resetOverlay() { store.overlay = {}; remove(KEYS.overlay); rebuild(); }
@@ -91,11 +133,37 @@ export const catalogue = () => store.ds.catalogue;
 
 export function isStale(entry, m) { return !!entry.mapVersion && entry.mapVersion !== m.version; }
 
-/** Effective provenance with honesty downgrade: an unsupported 'verified' claim is shown as unverified. */
+/** True when a 'verified' status for this entry comes from this browser's overlay rather than reviewed repo data. */
+function locallyClaimed(entryId, m) {
+  const om = store.overlay.maps?.[m.id];
+  if (!om) return false;
+  for (const k of ['positions', 'routes', 'lineups']) if ((om[k] || []).some((e) => e.id === entryId && e.prov?.status === 'verified')) return true;
+  return false;
+}
+
+/**
+ * Effective provenance with honesty downgrades:
+ *  - a 'verified' claim with missing/invalid evidence is shown as unverified (downgraded);
+ *  - a 'verified' claim that exists only in the local overlay is shown as unverified (localClaim)
+ *    until it is committed to data/ through a reviewed pull request.
+ */
 export function prov(entry, m) {
   const p = provOf(entry, m);
-  if (!isVerifiedClaimValid(p, store.ds.sources, entry)) return { ...p, status: 'unverified', downgraded: true };
+  if (p.status !== 'verified') return p;
+  const problems = verificationProblems(p, store.ds.sources);
+  if (problems.length) return { ...p, status: 'unverified', downgraded: true, problems };
+  if (locallyClaimed(entry.id, m)) return { ...p, status: 'unverified', localClaim: true };
   return p;
+}
+
+/** Season-check status for a map, with the same local-claim rule. */
+export function seasonStatus(m) {
+  const sv = m.seasonVerification || {};
+  if (sv.status !== 'verified') return { label: 'season unverified', ok: false };
+  if (store.overlay.maps?.[m.id]?.seasonVerification) return { label: `season check pending review (${sv.season})`, ok: false, localClaim: true };
+  const cur = store.manifest?.currentSeason;
+  if (cur && sv.season !== cur) return { label: `checked for ${sv.season} - stale`, ok: false, stale: true };
+  return { label: `verified ${sv.season} · ${sv.gameVersion} · ${sv.date}`, ok: true };
 }
 
 /** Flatten an annotation kind across all maps, attaching the parent map. */

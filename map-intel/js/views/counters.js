@@ -9,7 +9,7 @@ export function render(el, params) {
       <section class="panel">
         <h2>Counter-strategy database</h2>
         <p class="muted small">How to beat common positions and strategies: grenades, weapon classes, routes and positioning. Each counter links to the map positions it applies to.</p>
-        <div class="filters"><input type="search" id="ct-q" placeholder="Search: sniper, head glitch, retake, rush…"></div>
+        <div class="filters"><input type="search" aria-label="Search counters" id="ct-q" placeholder="Search: sniper, head glitch, retake, rush…"></div>
         <div class="cards" id="ct-list"></div>
       </section>
       <aside class="panel" id="ct-detail"></aside>

@@ -1,7 +1,7 @@
 // Data management: versions, sources, validation, import/export, verification, image calibration, submissions.
 import * as S from '../store.js';
 import { esc, options, toast, download, $ } from '../ui.js';
-import { LINEUP_CATEGORIES } from '../validate.js';
+import { LINEUP_CATEGORIES, isSafeUrl, verificationProblems } from '../validate.js';
 import { similarity } from '../geometry.js';
 
 export function render(el) {
@@ -31,9 +31,10 @@ export function render(el) {
         <h3>Changelog</h3><ul class="small">${(S.store.manifest.changelog || []).map((c) => `<li><b>${esc(c.version)}</b> ${esc(c.date)} - ${esc(c.notes)}</li>`).join('')}</ul>
         <h3>Season check</h3>
         <form id="dt-season" class="form inline">
-          <select name="map">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
-          <input name="season" placeholder="Season (e.g. S11 2026)" required>
-          <input name="by" placeholder="Checked by" required>
+          <select name="map" aria-label="Map">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
+          <input name="season" aria-label="Season" placeholder="Season (e.g. S11 2026)" required>
+          <input name="gameVersion" aria-label="CODM Global game version" placeholder="Game version (e.g. 1.0.52)" required>
+          <input name="by" aria-label="Checked by" placeholder="Checked by" required>
           <button>Record in-game season check</button>
         </form>
       </section>
@@ -51,11 +52,11 @@ export function render(el) {
       <section class="panel">
         <h2>Import / export</h2>
         <p class="small muted">A pack is JSON with any of: <code>maps</code> (array or keyed by id; full or partial map objects), <code>counters</code>, <code>playstyles</code>, <code>coachRules</code>, <code>sources</code>, <code>catalogue</code>. Entries merge by <code>id</code>; <code>"_delete": true</code> removes one. A full map file can be imported directly. Packs are validated before they are accepted.</p>
-        <input type="file" id="dt-file" accept="application/json,.json">
-        <textarea id="dt-paste" rows="5" placeholder='{"maps": {"firing-range": {"callouts": [{"id": "c-tower", "pos": [505, 198]}]}}}'></textarea>
+        <label class="small">Import a pack file <input type="file" id="dt-file" accept="application/json,.json"></label>
+        <textarea aria-label="Paste a JSON pack" id="dt-paste" rows="5" placeholder='{"maps": {"firing-range": {"callouts": [{"id": "c-tower", "pos": [505, 198]}]}}}'></textarea>
         <div class="row"><button id="dt-import" class="primary">Import pasted pack</button>
           <button id="dt-export-overlay">Export my overlay</button>
-          <select id="dt-export-map">${options(ds.maps.map((m) => [m.id, m.name]))}</select><button id="dt-export-merged">Export merged map file</button>
+          <select id="dt-export-map" aria-label="Map to export">${options(ds.maps.map((m) => [m.id, m.name]))}</select><button id="dt-export-merged">Export merged map file</button>
           <button id="dt-reset" class="danger">Discard local overlay</button></div>
         <div id="dt-import-res"></div>
       </section>
@@ -63,12 +64,14 @@ export function render(el) {
         <h2>Verify an entry</h2>
         <p class="small muted">Only mark an entry verified after testing it in-game. A demonstration (image/video URL or repo path) and date are required; otherwise the app keeps showing it as unverified.</p>
         <form id="dt-verify" class="form">
-          <select name="ref">${allRefs()}</select>
-          <input name="media" placeholder="Demonstration URL or media/… path" required>
-          <select name="mtype">${options([['video', 'Video'], ['image', 'Image']], 'video')}</select>
-          <input name="date" type="date" required>
-          <input name="by" placeholder="Verified by" required>
-          <input name="season" placeholder="Season checked in">
+          <select name="ref" aria-label="Entry to verify">${allRefs()}</select>
+          <input name="media" aria-label="Demonstration URL" placeholder="Demonstration URL (https://…) or media/… path" required>
+          <select name="mtype" aria-label="Evidence type">${options([['video', 'Video'], ['image', 'Image']], 'video')}</select>
+          <input name="date" type="date" aria-label="Verification date" required>
+          <input name="by" aria-label="Verified by" placeholder="Verified by" required>
+          <input name="season" aria-label="Season" placeholder="Season tested in (required)" required>
+          <input name="gameVersion" aria-label="CODM Global game version" placeholder="CODM Global version tested on (required)" required>
+          <p class="small muted">Verification made here is stored locally and shown as <b>pending review</b>. It only counts as verified once the exported data is committed through a reviewed pull request.</p>
           <button class="primary">Mark verified</button>
         </form>
       </section>
@@ -76,10 +79,11 @@ export function render(el) {
     <div class="twin">
       <section class="panel">
         <h2>Calibrate a map image</h2>
-        <p class="small muted">Use your own in-game minimap capture (or an official overhead). Choose two callouts, then tap where each one is on the image. The app computes the scale/rotation/offset so every annotation lines up. Large images are best placed in <code>media/</code> and referenced by path.</p>
+        <p class="small muted">Two-point similarity fit (scale, rotation, offset). It cannot correct mirroring, non-uniform stretch, perspective or lens distortion, and with only two points it has no error check. It also aligns the image to the current <b>unverified</b> reference coordinates - it never verifies any annotation. Use an unrotated, uncropped full-map overhead capture.</p>
         <div class="form inline">
-          <select id="cb-map">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
-          <input type="file" id="cb-file" accept="image/*"> <input id="cb-url" placeholder="…or image path/URL"><button id="cb-load">Load</button>
+          <select id="cb-map" aria-label="Map to calibrate">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
+          <input type="file" id="cb-file" accept="image/*" aria-label="Image file"> <input id="cb-url" aria-label="Image path or URL" placeholder="…or image path/URL">
+          <input id="cb-season" aria-label="Season of capture" placeholder="Season of capture"> <input id="cb-capture" aria-label="Capture type" placeholder="Capture type (e.g. full-map overview)"><button id="cb-load">Load</button>
         </div>
         <div class="form inline"><label>Ref 1 <select id="cb-r1"></select></label><label>Ref 2 <select id="cb-r2"></select></label>
           <span class="small" id="cb-status">Load an image to start.</span></div>
@@ -90,18 +94,18 @@ export function render(el) {
         <h2>Submit a lineup</h2>
         <p class="small muted">Submissions are stored in your local overlay as <b>unverified</b> (source: user submission) until verified with a demonstration. Set positions afterwards with Explorer edit mode.</p>
         <form id="dt-submit" class="form">
-          <select name="map">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
+          <select name="map" aria-label="Map">${options(ds.maps.map((m) => [m.id, m.name]))}</select>
           <input name="name" placeholder="Lineup name" required>
-          <select name="category">${options(LINEUP_CATEGORIES.map((c) => [c, c]))}</select>
-          <select name="equipment">${options(ds.equipment.map((e) => [e.id, e.name]))}</select>
-          <select name="side">${options([['attack', 'Attacking'], ['defend', 'Defending'], ['any', 'Either']])}</select>
+          <select name="category" aria-label="Category">${options(LINEUP_CATEGORIES.map((c) => [c, c]))}</select>
+          <select name="equipment" aria-label="Equipment">${options(ds.equipment.map((e) => [e.id, e.name]))}</select>
+          <select name="side" aria-label="Side">${options([['attack', 'Attacking'], ['defend', 'Defending'], ['any', 'Either']])}</select>
           <input name="modes" placeholder="Modes (comma separated ids, e.g. snd,ctrl)" required>
           <input name="startDesc" placeholder="Starting position" required>
           <input name="orientation" placeholder="Player orientation" required>
           <input name="landmark" placeholder="Visual landmark" required>
           <input name="aim" placeholder="Aim reference" required>
           <input name="throw" placeholder="Throw type (standard, cooked 1 s, underhand…)" required>
-          <select name="stance">${options([['standing', 'Standing'], ['crouch', 'Crouch'], ['jump', 'Jump'], ['running', 'Running']])}</select>
+          <select name="stance" aria-label="Stance">${options([['standing', 'Standing'], ['crouch', 'Crouch'], ['jump', 'Jump'], ['running', 'Running']])}</select>
           <input name="landDesc" placeholder="Intended landing position" required>
           <input name="effect" placeholder="Intended effect" required>
           <input name="timing" placeholder="Suitable round / timing" required>
@@ -157,12 +161,15 @@ function wireVerify(el) {
     e.preventDefault();
     const fd = new FormData(e.target);
     const [mapId, kind, id] = fd.get('ref').split('|');
-    const media = { type: fd.get('mtype'), url: fd.get('media') };
-    const patch = { prov: { source: 'src-ingame', date: fd.get('date'), confidence: 'high', status: 'verified', evidence: { media: media.url, verifiedOn: fd.get('date'), verifiedBy: fd.get('by'), season: fd.get('season') || null } } };
+    const media = { type: fd.get('mtype'), url: String(fd.get('media')).trim() };
+    const prov = { source: 'src-ingame', date: fd.get('date'), confidence: 'high', status: 'verified', evidence: { media: media.url, verifiedOn: fd.get('date'), verifiedBy: fd.get('by'), season: fd.get('season'), gameVersion: fd.get('gameVersion') } };
+    const problems = verificationProblems(prov, S.store.ds.sources);
+    if (problems.length) return toast(`Not recorded: ${problems.join('; ')}`);
+    const patch = { prov };
     if (kind === 'lineups') { patch.media = media; patch.verifiedOn = fd.get('date'); }
     if (kind === 'positions') patch.image = media.type === 'image' ? media.url : null;
-    S.editEntry(mapId, kind, id, patch);
-    toast('Marked verified (local overlay). Export and commit to publish.');
+    if (!S.editEntry(mapId, kind, id, patch)) return toast('Browser storage refused the save - export your overlay now.');
+    toast('Recorded as pending review. Export and commit it through a pull request to publish.');
     render(el);
   });
 }
@@ -171,8 +178,8 @@ function wireSeason(el) {
   $('#dt-season', el).addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    S.setMapField(fd.get('map'), 'seasonVerification', { status: 'verified', season: fd.get('season'), date: new Date().toISOString().slice(0, 10), by: fd.get('by'), source: 'src-ingame' });
-    toast('Season check recorded');
+    const ok = S.setMapField(fd.get('map'), 'seasonVerification', { status: 'verified', season: fd.get('season'), gameVersion: fd.get('gameVersion'), date: new Date().toISOString().slice(0, 10), by: fd.get('by'), source: 'src-ingame' });
+    toast(ok ? 'Season check recorded (pending review until committed)' : 'Browser storage refused the save - export your overlay now.');
     render(el);
   });
 }
@@ -192,7 +199,7 @@ function wireSubmit(el) {
       timing: fd.get('timing'), counter: fd.get('counter'), media: fd.get('media') ? { type: 'video', url: fd.get('media') } : null, verifiedOn: null,
       prov: { source: 'src-user', date: new Date().toISOString().slice(0, 10), confidence: 'low', status: 'unverified' },
     };
-    S.addEntry(m.id, 'lineups', entry);
+    if (!S.addEntry(m.id, 'lineups', entry)) toast('Browser storage refused the save - export your overlay now.');
     toast('Lineup submitted. Opening explorer - use edit mode to place start and landing points.');
     location.hash = `#/explorer?map=${m.id}&focus=${entry.id}`;
   });
@@ -235,15 +242,24 @@ function wireCalibrate(el) {
     if (f.size > 2.5e6) toast('Large image: it may not fit in browser storage - prefer placing it in media/ and using a path.');
     const r = new FileReader(); r.onload = () => loadImg(r.result); r.readAsDataURL(f);
   });
-  $('#cb-load', el).addEventListener('click', () => { const u = $('#cb-url', el).value.trim(); if (u) loadImg(u); });
+  $('#cb-load', el).addEventListener('click', () => {
+    const u = $('#cb-url', el).value.trim();
+    if (u && !isSafeUrl(u)) return toast('Only https URLs or repo paths (media/…) are allowed');
+    if (u) loadImg(u);
+  });
   $('#cb-save', el).addEventListener('click', () => {
     const m = S.map($('#cb-map', el).value);
     const c1 = m.callouts.find((c) => c.id === $('#cb-r1', el).value);
     const c2 = m.callouts.find((c) => c.id === $('#cb-r2', el).value);
     if (!c1 || !c2 || c1.id === c2.id) return toast('Pick two different reference callouts');
     const matrix = similarity(st.p[0], st.p[1], c1.pos, c2.pos);
-    S.setMapField(m.id, 'image', { type: 'raster', src: st.src, calibration: { imageSize: st.size, matrix, refs: [{ callout: c1.id, img: st.p[0] }, { callout: c2.id, img: st.p[1] }], date: new Date().toISOString().slice(0, 10) } });
-    toast('Calibration saved - open the explorer to check alignment');
+    const ok = S.setMapField(m.id, 'image', { type: 'raster', src: st.src, calibration: {
+      method: 'two-point-similarity', imageSize: st.size, matrix, mapVersion: m.version,
+      refs: [{ callout: c1.id, img: st.p[0], map: c1.pos }, { callout: c2.id, img: st.p[1], map: c2.pos }],
+      refStatus: m.defaultProv?.status || 'unverified', captureSeason: $('#cb-season', el).value.trim() || null,
+      captureType: $('#cb-capture', el).value.trim() || null, date: new Date().toISOString().slice(0, 10),
+    } });
+    toast(ok ? 'Image aligned. Annotation positions are still unverified.' : 'Browser storage refused the image - place it in media/ and load it by path.');
   });
   $('#cb-clear', el).addEventListener('click', () => { S.setMapField($('#cb-map', el).value, 'image', { type: 'schematic', src: null, calibration: null }); toast('Image removed'); });
   fillRefs();

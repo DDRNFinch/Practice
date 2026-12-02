@@ -14,8 +14,8 @@ export function render(el, params, state) {
       <h2>Route intelligence</h2>
       <p class="muted small">Attacking and defending routes on separate maps. Route length and travel time are shown only when they have been measured in-game; seed routes are unmeasured.</p>
       <div class="filters">${mapSelect('rt-map', m.id)}
-        <select id="rt-mode"></select>
-        <select id="rt-type">${options(ROUTE_TYPES.map((t) => [t, label(t)]), '', 'All route types')}</select></div>
+        <select id="rt-mode" aria-label="Mode"></select>
+        <select id="rt-type" aria-label="Route type">${options(ROUTE_TYPES.map((t) => [t, label(t)]), '', 'All route types')}</select></div>
       <div class="twin">
         <div><h3>Attacking routes</h3><div id="rt-atk"></div><div id="rt-atk-list" class="rlist"></div></div>
         <div><h3>Defending routes</h3><div id="rt-def"></div><div id="rt-def-list" class="rlist"></div></div>

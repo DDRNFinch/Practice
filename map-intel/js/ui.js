@@ -1,9 +1,13 @@
 // Small DOM/formatting helpers. All data-derived strings go through esc() - imported packs are untrusted.
 import * as S from './store.js';
+import { isSafeUrl } from './validate.js';
 
 export function esc(v) {
   return String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
+
+/** Returns the URL if it passes the URL policy, otherwise null (never render unsafe schemes). */
+export const safeUrl = (u, opts) => (u && isSafeUrl(u, opts) ? u : null);
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -30,7 +34,8 @@ export const label = (k) => LABELS[k] || k;
 export function provBadge(p) {
   const cls = p.status === 'verified' ? 'ok' : p.status === 'disputed' ? 'bad' : p.status === 'reviewed' ? 'mid' : 'warn';
   const src = S.source(p.source);
-  return `<span class="badge ${cls}" title="${esc(src?.title || p.source)}">${esc(p.status || 'unverified')}${p.downgraded ? ' (claim lacks evidence)' : ''}</span>
+  const note = p.downgraded ? ' (verification claim rejected: invalid evidence)' : p.localClaim ? ' (local claim - pending review)' : '';
+  return `<span class="badge ${cls}" title="${esc(src?.title || p.source)}">${esc(p.status || 'unverified')}${note}</span>
     <span class="badge conf-${esc(p.confidence)}">confidence: ${esc(p.confidence)}</span>`;
 }
 
@@ -39,9 +44,12 @@ export function provBlock(p) {
   return `<div class="prov">
     <div>${provBadge(p)}</div>
     <dl class="kv small">
-      <dt>Source</dt><dd>${esc(src?.title || p.source)}${src?.url ? ` - <a href="${esc(src.url)}" target="_blank" rel="noopener">link</a>` : ''}</dd>
+      <dt>Source</dt><dd>${esc(src?.title || p.source)}${safeUrl(src?.url) ? ` - <a href="${esc(src.url)}" target="_blank" rel="noopener noreferrer">link</a>` : ''}</dd>
       <dt>Recorded</dt><dd>${esc(p.date || 'unknown')}</dd>
-      ${p.evidence?.verifiedOn ? `<dt>Verified</dt><dd>${esc(p.evidence.verifiedOn)} by ${esc(p.evidence.verifiedBy || 'unknown')}</dd>` : ''}
+      ${p.evidence?.verifiedOn ? `<dt>Verified</dt><dd>${esc(p.evidence.verifiedOn)} by ${esc(p.evidence.verifiedBy || 'unknown')}</dd>
+        <dt>Game</dt><dd>CODM Global ${esc(p.evidence.gameVersion || '?')} · season ${esc(p.evidence.season || '?')}</dd>
+        <dt>Evidence</dt><dd>${safeUrl(p.evidence.media) ? `<a href="${esc(p.evidence.media)}" target="_blank" rel="noopener noreferrer">demonstration</a>` : '<span class="muted">none / unsafe link</span>'}</dd>` : ''}
+      ${p.problems?.length ? `<dt>Rejected because</dt><dd>${esc(p.problems.join('; '))}</dd>` : ''}
     </dl></div>`;
 }
 
@@ -55,7 +63,7 @@ export function modeChips(ids) {
 }
 
 export function mapSelect(id, selected, { all = false } = {}) {
-  return `<select id="${id}">${all ? '<option value="">All maps</option>' : ''}${S.maps().map((m) => `<option value="${esc(m.id)}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
+  return `<select id="${id}" aria-label="Map">${all ? '<option value="">All maps</option>' : ''}${S.maps().map((m) => `<option value="${esc(m.id)}" ${m.id === selected ? 'selected' : ''}>${esc(m.name)}</option>`).join('')}</select>`;
 }
 
 export function options(list, selected, allLabel) {
@@ -66,6 +74,7 @@ export function options(list, selected, allLabel) {
 export function toast(msg) {
   const t = document.createElement('div');
   t.className = 'toast';
+  t.setAttribute('role', 'status');
   t.textContent = msg;
   document.body.appendChild(t);
   setTimeout(() => t.remove(), 2600);

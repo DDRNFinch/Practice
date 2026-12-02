@@ -12,7 +12,7 @@ export function render(el, params, state) {
   el.innerHTML = `
     <section class="panel">
       <h2>Playstyle coach</h2>
-      <div class="filters">${mapSelect('co-map', m.id)}<select id="co-mode"></select>
+      <div class="filters">${mapSelect('co-map', m.id)}<select id="co-mode" aria-label="Mode"></select>
         <div class="seg" id="co-side"><button data-side="attack">Attacking</button><button data-side="defend">Defending</button></div></div>
       <div class="profiles" id="co-profiles"></div>
     </section>

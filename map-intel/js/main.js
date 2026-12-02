@@ -33,7 +33,7 @@ function parseHash() {
 
 function route() {
   const { tab, params } = parseHash();
-  document.querySelectorAll('nav a').forEach((a) => a.classList.toggle('on', a.dataset.tab === tab));
+  document.querySelectorAll('nav a').forEach((a) => { a.classList.toggle('on', a.dataset.tab === tab); a.toggleAttribute('aria-current', a.dataset.tab === tab); if (a.dataset.tab === tab) a.setAttribute('aria-current', 'page'); });
   const old = document.getElementById('view');
   const view = old.cloneNode(false); // drop listeners from the previous view
   old.replaceWith(view);
@@ -76,6 +76,7 @@ async function boot() {
     return;
   }
   const v = S.store.validation;
+  if (S.store.orphaned.length) toast(`${S.store.orphaned.length} map overlay(s) were made for an older map version and were not applied - see Data & Sources.`);
   document.getElementById('dataver').textContent = `data ${S.store.manifest.dataVersion}${v.errors.length ? ` · ${v.errors.length} data errors` : ''}`;
   window.addEventListener('hashchange', route);
   route();

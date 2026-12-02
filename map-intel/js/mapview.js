@@ -38,7 +38,7 @@ export class MapView {
     this.el.classList.add('mapview');
     if (compact) this.el.classList.add('compact');
     this.el.innerHTML = `
-      <svg xmlns="${NS}" viewBox="0 0 1000 1000" role="img" aria-label="Tactical map">
+      <svg xmlns="${NS}" viewBox="0 0 1000 1000" role="group" aria-label="Tactical map: use Tab to move between features, Enter to select">
         <defs>${Object.entries(ROUTE_COLOR).map(([k, c]) => `<marker id="arrow-${k}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="${c}"/></marker>`).join('')}</defs>
         <g class="root"></g>
       </svg>
@@ -93,6 +93,10 @@ export class MapView {
       if (wasTap && e.type === 'pointerup') this.#tap(e);
     };
     this.svg.addEventListener('pointerup', end);
+    this.svg.addEventListener('keydown', (e) => {
+      const hit = e.target.closest?.('[data-kind]');
+      if (hit && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); this.onSelect?.(hit.dataset.kind, hit.dataset.id); }
+    });
     this.svg.addEventListener('pointercancel', end);
     this.el.querySelector('.map-ctrls')?.addEventListener('click', (e) => {
       const z = e.target.dataset.z;
@@ -146,13 +150,18 @@ export class MapView {
       return opts.filter ? opts.filter(kind, e) : true;
     };
     const hl = (id) => (opts.highlight === id ? ' hl' : '');
+    const st = (e) => (S.isStale(e, map) ? ' stale' : '');
+    // Keyboard/screen-reader access for every selectable feature.
+    const a11y = (e, what) => `tabindex="0" role="button" aria-label="${esc(what)}: ${esc(e.name || e.label || e.id)}${S.isStale(e, map) ? ' (stale - older map version)' : ''}"`;
     let out = '';
 
     // Base layer: calibrated raster or schematic
     const img = map.image;
     if (img?.type === 'raster' && img.src && img.calibration?.matrix) {
+      const c = img.calibration;
       out += `<image href="${esc(img.src)}" width="${img.calibration.imageSize[0]}" height="${img.calibration.imageSize[1]}" transform="matrix(${img.calibration.matrix.map(Number).join(' ')})" opacity="0.95"/>`;
-      this.note.textContent = `Calibrated image - map ${map.version}`;
+      const staleCal = c.mapVersion && c.mapVersion !== map.version;
+      this.note.textContent = `${staleCal ? 'STALE calibration' : 'Image aligned'} (${c.method || 'unknown method'}, ${c.date || 'undated'}) - alignment only; annotation positions remain unverified`;
     } else {
       if (map.layout?.bounds) out += `<polygon class="bounds" points="${pts(map.layout.bounds)}"/>`;
       for (const z of map.layout?.zones || []) {
@@ -171,7 +180,7 @@ export class MapView {
       out += `<circle data-kind="engagements" data-id="${esc(e.id)}" class="engage${hl(e.id)}" cx="${e.pos[0]}" cy="${e.pos[1]}" r="${e.radius || 50}"><title>${esc(e.name)}</title></circle>`;
     }
     if (L.has('routes')) for (const r of map.routes || []) if (show('routes', r)) {
-      out += `<polyline data-kind="routes" data-id="${esc(r.id)}" class="route${hl(r.id)}" points="${pts(r.path)}" stroke="${routeColor(r.type)}" marker-end="url(#arrow-${esc(r.type)})"><title>${esc(r.name)}</title></polyline>`;
+      out += `<polyline ${a11y(r, 'Route')} data-kind="routes" data-id="${esc(r.id)}" class="route${hl(r.id)}${st(r)}" points="${pts(r.path)}" stroke="${routeColor(r.type)}" marker-end="url(#arrow-${esc(r.type)})"><title>${esc(r.name)}</title></polyline>`;
     }
     if (L.has('sightlines') || L.has('positions')) for (const p of map.positions || []) if (show('positions', p)) {
       const c = posColor(p);
@@ -179,7 +188,7 @@ export class MapView {
       if (L.has('positions')) {
         const fov = p.fov || 70;
         const a = polar(p.pos, p.facing - fov / 2, 70); const b = polar(p.pos, p.facing + fov / 2, 70);
-        out += `<g data-kind="positions" data-id="${esc(p.id)}" class="pos${hl(p.id)}">
+        out += `<g ${a11y(p, 'Position')} data-kind="positions" data-id="${esc(p.id)}" class="pos${hl(p.id)}${st(p)}">
           <path class="cone" d="M${p.pos[0]},${p.pos[1]} L${a[0]},${a[1]} A70,70 0 0 1 ${b[0]},${b[1]} Z" fill="${c}"/>
           <rect x="${p.pos[0] - 9}" y="${p.pos[1] - 9}" width="18" height="18" rx="3" transform="rotate(45 ${p.pos[0]} ${p.pos[1]})" fill="${c}"/>
           <title>${esc(p.name)}</title></g>`;
@@ -191,7 +200,7 @@ export class MapView {
       const cx = (x1 + x2) / 2 + ((y2 - y1) / len) * len * 0.2; const cy = (y1 + y2) / 2 - ((x2 - x1) / len) * len * 0.2;
       const col = S.equipment(l.equipment)?.color || '#fff';
       const verified = S.prov(l, map).status === 'verified';
-      out += `<g data-kind="lineups" data-id="${esc(l.id)}" class="lineup${hl(l.id)}">
+      out += `<g ${a11y(l, 'Grenade lineup')} data-kind="lineups" data-id="${esc(l.id)}" class="lineup${hl(l.id)}${st(l)}">
         <path d="M${x1},${y1} Q${cx},${cy} ${x2},${y2}" stroke="${col}" class="traj ${verified ? '' : 'unverified'}"/>
         <circle cx="${x1}" cy="${y1}" r="7" fill="${col}"/>
         <path d="M${x2 - 9},${y2 - 9} L${x2 + 9},${y2 + 9} M${x2 + 9},${y2 - 9} L${x2 - 9},${y2 + 9}" stroke="${col}" class="landx"/>
@@ -199,13 +208,13 @@ export class MapView {
     }
     if (L.has('spawns')) for (const s of map.spawns || []) if (show('spawns', s)) {
       const cls = s.side === 'attack' ? 'atk' : s.side === 'defend' ? 'def' : 'any';
-      out += `<g data-kind="spawns" data-id="${esc(s.id)}" class="spawn ${cls}${hl(s.id)}"><circle cx="${s.pos[0]}" cy="${s.pos[1]}" r="16"/><text x="${s.pos[0]}" y="${s.pos[1] + 5}">S</text><title>${esc(s.label)}</title></g>`;
+      out += `<g ${a11y(s, 'Spawn')} data-kind="spawns" data-id="${esc(s.id)}" class="spawn ${cls}${hl(s.id)}"><circle cx="${s.pos[0]}" cy="${s.pos[1]}" r="16"/><text x="${s.pos[0]}" y="${s.pos[1] + 5}">S</text><title>${esc(s.label)}</title></g>`;
     }
     if (L.has('objectives')) for (const o of map.objectives || []) if (show('objectives', o)) {
-      out += `<g data-kind="objectives" data-id="${esc(o.id)}" class="obj ${esc(o.type)}${hl(o.id)}"><rect x="${o.pos[0] - 18}" y="${o.pos[1] - 18}" width="36" height="36" rx="${o.type === 'hill' ? 18 : 4}"/><text x="${o.pos[0]}" y="${o.pos[1] + 6}">${esc(o.label)}</text><title>${esc(S.mode(o.mode)?.short || o.mode)} ${esc(o.label)}</title></g>`;
+      out += `<g ${a11y({ ...o, name: `${S.mode(o.mode)?.short || o.mode} ${o.label}` }, 'Objective')} data-kind="objectives" data-id="${esc(o.id)}" class="obj ${esc(o.type)}${hl(o.id)}"><rect x="${o.pos[0] - 18}" y="${o.pos[1] - 18}" width="36" height="36" rx="${o.type === 'hill' ? 18 : 4}"/><text x="${o.pos[0]}" y="${o.pos[1] + 6}">${esc(o.label)}</text><title>${esc(S.mode(o.mode)?.short || o.mode)} ${esc(o.label)}</title></g>`;
     }
     if (L.has('callouts')) for (const c of map.callouts || []) if (!opts.filter || opts.filter('callouts', c)) {
-      out += `<g data-kind="callouts" data-id="${esc(c.id)}" class="callout${hl(c.id)}"><circle cx="${c.pos[0]}" cy="${c.pos[1]}" r="4"/><text x="${c.pos[0]}" y="${c.pos[1] - 9}">${esc(c.name)}</text></g>`;
+      out += `<g ${a11y(c, 'Callout')} data-kind="callouts" data-id="${esc(c.id)}" class="callout${hl(c.id)}"><circle cx="${c.pos[0]}" cy="${c.pos[1]}" r="4"/><text x="${c.pos[0]}" y="${c.pos[1] - 9}">${esc(c.name)}</text></g>`;
     }
     for (const t of opts.temp || []) {
       out += `<g class="temp ${esc(t.cls || '')}"><circle cx="${t.pos[0]}" cy="${t.pos[1]}" r="${t.r || 12}"/>${t.label ? `<text x="${t.pos[0]}" y="${t.pos[1] - 16}">${esc(t.label)}</text>` : ''}</g>`;

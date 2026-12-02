@@ -9,11 +9,13 @@ It is a static web app with **no build step**. All tactical content lives in `da
 ```bash
 cd map-intel
 python3 -m http.server 8080       # then open http://localhost:8080
-npm test                          # unit tests + data validation (Node 20+)
+npm test                          # 36 tests + data validation (Node 20+)
 node scripts/validate-data.mjs --verbose   # list every warning
 ```
 
 Browsers block data loading from `file://`, so serve the folder over HTTP (any static host works, including GitHub Pages).
+
+See `docs/ENGINEERING-REVIEW.md` for the second engineering review: integration, calibration limits, test coverage and next steps.
 
 ## Data status: read this first
 
@@ -63,7 +65,11 @@ Coordinates run from 0 to 1000 on both axes, with x pointing east and y pointing
 ### Provenance and honesty rules (enforced by `js/validate.js`)
 
 - Every annotation resolves to `{source, date, confidence, status}`, either from its own `prov` or from the map's `defaultProv`.
-- `status: verified` is only accepted with demonstration media, a verification date and a non-seed source. Otherwise the app shows the entry as unverified.
+- `status: verified` requires a non-seed source and `prov.evidence.{media, verifiedOn (YYYY-MM-DD), verifiedBy, season, gameVersion}`. Repo-path media must exist. Otherwise it is an error, and the entry is displayed as unverified.
+- A verified status that exists only in a browser's local overlay is displayed as *unverified (pending review)*. It counts as verified only once it is committed to `data/` through a reviewed pull request.
+- Local overlays are pinned to the map version they were made on. After the map version changes they are not applied.
+- Calibration aligns an image only and never changes any status.
+- URLs must be https/http or repo paths. `javascript:` and similar schemes are rejected.
 - An annotation whose `mapVersion` differs from the map's current `version` is **stale**. It is hidden by default and listed in the validator.
 - A `modes` entry must be recorded as supported on that map.
 - A route's `measured` length or time must include a `method` and a `date`.
